@@ -1,0 +1,102 @@
+using BepInEx;
+using BepInEx.Configuration;
+using HarmonyLib;
+using UnityEngine;
+
+namespace StackNearby
+{
+    [BepInPlugin(Guid, Name, Version)]
+    [BepInProcess("valheim.exe")]
+    public class Plugin : BaseUnityPlugin
+    {
+        public const string Guid = "com.cgrothaus.stacknearby";
+        public const string Name = "Stack Nearby";
+        public const string Version = "1.0.0";
+
+        internal static Plugin Instance;
+
+        internal static ConfigEntry<KeyboardShortcut> StackHotkey;
+        internal static ConfigEntry<KeyboardShortcut> KeepToggleKey;
+        internal static ConfigEntry<float> Radius;
+        internal static ConfigEntry<bool> IncludeCarts;
+        internal static ConfigEntry<bool> IncludeShips;
+        internal static ConfigEntry<bool> SkipHotbar;
+        internal static ConfigEntry<bool> SkipEquipped;
+        internal static ConfigEntry<bool> ApplyKeepToVanillaStack;
+        internal static ConfigEntry<bool> ShowKeepMarker;
+        internal static ConfigEntry<string> KeepItemList;
+
+        private Harmony _harmony;
+        private float _lastRun = -10f;
+        private const float Cooldown = 1f;
+
+        private void Awake()
+        {
+            Instance = this;
+
+            StackHotkey = Config.Bind("Hotkeys", "StackNearbyKey", new KeyboardShortcut(KeyCode.H),
+                "Press to stack your items into all nearby chests that already contain those items.");
+            KeepToggleKey = Config.Bind("Hotkeys", "ToggleKeepKey", new KeyboardShortcut(KeyCode.Mouse2),
+                "While hovering an item in your inventory, press to toggle whether that item type is kept (never deposited).");
+
+            Radius = Config.Bind("General", "Radius", 10f,
+                new ConfigDescription("Radius in meters around the player to search for chests.",
+                    new AcceptableValueRange<float>(1f, 30f)));
+            IncludeCarts = Config.Bind("General", "IncludeCarts", true, "Also stack into carts.");
+            IncludeShips = Config.Bind("General", "IncludeShips", false, "Also stack into ship storage.");
+            SkipHotbar = Config.Bind("General", "SkipHotbar", true,
+                "Never deposit items sitting in your hotbar (top inventory row) when stacking nearby.");
+            SkipEquipped = Config.Bind("General", "SkipEquipped", true,
+                "Never deposit items you have equipped (weapons, armor, tools, ammo) when stacking nearby. " +
+                "If disabled, equipped items are unequipped and deposited like anything else.");
+            ApplyKeepToVanillaStack =Config.Bind("General", "ApplyKeepToVanillaStack", true,
+                "Also respect the keep list when using the game's own 'Place stacks' on a single open chest.");
+            ShowKeepMarker = Config.Bind("General", "ShowKeepMarker", true,
+                "Show a marker on kept items in your inventory.");
+            KeepItemList = Config.Bind("General", "KeepItems", "",
+                "Comma-separated item prefab names that are never deposited. Toggle in-game with the ToggleKeepKey.");
+
+            KeepItems.Init(KeepItemList);
+
+            _harmony = new Harmony(Guid);
+            _harmony.PatchAll(typeof(Plugin).Assembly);
+            Logger.LogInfo($"{Name} {Version} loaded");
+        }
+
+        private void OnDestroy()
+        {
+            _harmony?.UnpatchSelf();
+        }
+
+        private void Update()
+        {
+            NearbyStacker.Tick();
+
+            Player player = Player.m_localPlayer;
+            if (player == null || player.IsDead() || player.IsTeleporting())
+                return;
+            if (!StackHotkey.Value.IsDown())
+                return;
+            if (IsTyping())
+                return;
+            if (Time.time - _lastRun < Cooldown)
+                return;
+
+            _lastRun = Time.time;
+            NearbyStacker.Run(player);
+        }
+
+        private static bool IsTyping()
+        {
+            if (Chat.instance != null && Chat.instance.HasFocus()) return true;
+            if (Console.IsVisible()) return true;
+            if (TextInput.IsVisible()) return true;
+            if (Menu.IsVisible()) return true;
+            if (Minimap.IsOpen()) return true;
+            if (StoreGui.IsVisible()) return true;
+            return false;
+        }
+
+        internal static void Log(string msg) => Instance?.Logger.LogDebug(msg);
+    }
+}

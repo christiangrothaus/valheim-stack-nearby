@@ -1,0 +1,11 @@
+<Project>
+  <!-- Path to your Valheim install. Override per machine by creating Directory.Build.user.props
+       or by passing -p:ValheimDir=... / setting the VALHEIM_DIR environment variable. -->
+  <PropertyGroup>
+    <ValheimDir Condition="'$(ValheimDir)' == '' and '$(VALHEIM_DIR)' != ''">$(VALHEIM_DIR)</ValheimDir>
+    <ValheimDir Condition="'$(ValheimDir)' == ''">E:\SteamLibrary\steamapps\common\Valheim</ValheimDir>
+    <!-- Copy the built DLL into BepInEx\plugins after building -->
+    <DeployToGame Condition="'$(DeployToGame)' == ''">true</DeployToGame>
+  </PropertyGroup>
+  <Import Project="Directory.Build.user.props" Condition="Exists('Directory.Build.user.props')" />
+</Project>

@@ -1,0 +1,9 @@
+{
+  "name": "StackNearby",
+  "version_number": "1.0.0",
+  "website_url": "",
+  "description": "Press a hotkey to place stacks into every nearby chest that already holds those items. Keep list toggled in your inventory. Client-side, works on vanilla servers.",
+  "dependencies": [
+    "denikson-BepInExPack_Valheim-5.4.2202"
+  ]
+}
