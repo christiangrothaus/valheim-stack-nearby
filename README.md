@@ -15,6 +15,8 @@ A Valheim BepInEx mod: press a hotkey to do the game's own **"Place stacks"** ac
 | Stack into nearby chests | `H` | `Hotkeys.StackNearbyKey` |
 | Toggle "keep" on hovered inventory item | Middle mouse | `Hotkeys.ToggleKeepKey` |
 
+The hotkeys work while you hold other keys, so you can use them while moving. To make them work only when nothing else is held, set `Hotkeys.RequireNoOtherKeys = true`.
+
 ## Configuration
 
 `BepInEx/config/com.cgrothaus.stacknearby.cfg` (or in-game with [Configuration Manager](https://thunderstore.io/c/valheim/p/Azumatt/Official_BepInEx_ConfigurationManager/), F1):

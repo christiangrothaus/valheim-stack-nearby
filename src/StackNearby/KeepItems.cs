@@ -66,7 +66,7 @@ namespace StackNearby
     {
         private static void Postfix(InventoryGui __instance)
         {
-            if (!InventoryGui.IsVisible() || !Plugin.KeepToggleKey.Value.IsDown())
+            if (!InventoryGui.IsVisible() || !Plugin.IsHotkeyDown(Plugin.KeepToggleKey.Value))
                 return;
 
             InventoryGrid grid = __instance.m_playerGrid;

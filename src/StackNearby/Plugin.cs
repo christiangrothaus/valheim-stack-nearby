@@ -11,12 +11,13 @@ namespace StackNearby
     {
         public const string Guid = "com.cgrothaus.stacknearby";
         public const string Name = "Stack Nearby";
-        public const string Version = "1.0.0";
+        public const string Version = "1.1.0";
 
         internal static Plugin Instance;
 
         internal static ConfigEntry<KeyboardShortcut> StackHotkey;
         internal static ConfigEntry<KeyboardShortcut> KeepToggleKey;
+        internal static ConfigEntry<bool> HotkeysRequireNoOtherKeys;
         internal static ConfigEntry<float> Radius;
         internal static ConfigEntry<bool> IncludeCarts;
         internal static ConfigEntry<bool> IncludeShips;
@@ -38,6 +39,9 @@ namespace StackNearby
                 "Press to stack your items into all nearby chests that already contain those items.");
             KeepToggleKey = Config.Bind("Hotkeys", "ToggleKeepKey", new KeyboardShortcut(KeyCode.Mouse2),
                 "While hovering an item in your inventory, press to toggle whether that item type is kept (never deposited).");
+            HotkeysRequireNoOtherKeys = Config.Bind("Hotkeys", "RequireNoOtherKeys", false,
+                "If true, the hotkeys only work when no other keys are held (e.g. not while moving with WASD). " +
+                "If false, they work while other keys are held; only the hotkey and its own modifiers are checked.");
 
             Radius = Config.Bind("General", "Radius", 10f,
                 new ConfigDescription("Radius in meters around the player to search for chests.",
@@ -75,7 +79,7 @@ namespace StackNearby
             Player player = Player.m_localPlayer;
             if (player == null || player.IsDead() || player.IsTeleporting())
                 return;
-            if (!StackHotkey.Value.IsDown())
+            if (!IsHotkeyDown(StackHotkey.Value))
                 return;
             if (IsTyping())
                 return;
@@ -84,6 +88,26 @@ namespace StackNearby
 
             _lastRun = Time.time;
             NearbyStacker.Run(player);
+        }
+
+        /// <summary>
+        /// True on the frame the shortcut's main key is pressed. BepInEx's KeyboardShortcut.IsDown() also
+        /// requires that no other key is held, which blocks the hotkey while moving; that strict check is
+        /// only used when RequireNoOtherKeys is enabled.
+        /// </summary>
+        internal static bool IsHotkeyDown(KeyboardShortcut shortcut)
+        {
+            if (HotkeysRequireNoOtherKeys.Value)
+                return shortcut.IsDown();
+
+            if (shortcut.MainKey == KeyCode.None || !UnityInput.Current.GetKeyDown(shortcut.MainKey))
+                return false;
+            foreach (KeyCode modifier in shortcut.Modifiers)
+            {
+                if (!UnityInput.Current.GetKey(modifier))
+                    return false;
+            }
+            return true;
         }
 
         private static bool IsTyping()
