@@ -12,8 +12,9 @@
     <DebugType>embedded</DebugType>
     <!-- Unity's assemblies reference newer framework facades (System.Net.Http etc.) than netstandard2.1's ref pack; harmless. -->
     <MSBuildWarningsAsMessages>$(MSBuildWarningsAsMessages);MSB3277</MSBuildWarningsAsMessages>
-    <ManagedDir>$(ValheimDir)\valheim_Data\Managed</ManagedDir>
-    <BepInExCore>$(ValheimDir)\BepInEx\core</BepInExCore>
+    <!-- Both can be overridden (CI builds against the dedicated server's valheim_server_Data\Managed). -->
+    <ManagedDir Condition="'$(ManagedDir)' == ''">$(ValheimDir)\valheim_Data\Managed</ManagedDir>
+    <BepInExCore Condition="'$(BepInExCore)' == ''">$(ValheimDir)\BepInEx\core</BepInExCore>
   </PropertyGroup>
 
   <ItemGroup>

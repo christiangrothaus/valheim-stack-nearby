@@ -1,0 +1,139 @@
+name: Release
+
+# Run manually from the Actions tab. The version comes from Plugin.Version in
+# src/StackNearby/Plugin.cs (and must match manifest.json). Bump both, commit, then run this.
+on:
+  workflow_dispatch:
+    inputs:
+      prerelease:
+        description: Mark as pre-release
+        type: boolean
+        default: false
+      draft:
+        description: Create as draft (publish it yourself later)
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  VALHEIM_SERVER_APPID: "896660"   # Valheim Dedicated Server (free, anonymous SteamCMD download)
+  BEPINEX_PACK_VERSION: "5.4.2360" # denikson-BepInExPack_Valheim on Thunderstore
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read version
+        id: version
+        shell: bash
+        run: |
+          set -euo pipefail
+          plugin_version=$(grep -oP 'const string Version = "\K[^"]+' src/StackNearby/Plugin.cs)
+          manifest_version=$(jq -r .version_number manifest.json)
+          if [[ "$plugin_version" != "$manifest_version" ]]; then
+            echo "::error::Plugin.cs version ($plugin_version) does not match manifest.json ($manifest_version)"
+            exit 1
+          fi
+          tag="v$plugin_version"
+          if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null; then
+            echo "::error::Tag $tag already exists. Bump the version in Plugin.cs and manifest.json first."
+            exit 1
+          fi
+          echo "version=$plugin_version" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Download Valheim dedicated server assemblies
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/steamcmd" "$RUNNER_TEMP/valheim"
+          curl -fsSL https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz \
+            | tar -xz -C "$RUNNER_TEMP/steamcmd"
+          # SteamCMD sometimes exits non-zero after self-updating; retry once.
+          for attempt in 1 2; do
+            "$RUNNER_TEMP/steamcmd/steamcmd.sh" \
+              +force_install_dir "$RUNNER_TEMP/valheim" \
+              +login anonymous \
+              +app_update "$VALHEIM_SERVER_APPID" validate \
+              +quit && break || echo "steamcmd attempt $attempt failed"
+          done
+          test -f "$RUNNER_TEMP/valheim/valheim_server_Data/Managed/assembly_valheim.dll"
+
+      - name: Download BepInEx
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL -o "$RUNNER_TEMP/bepinex.zip" \
+            "https://thunderstore.io/package/download/denikson/BepInExPack_Valheim/$BEPINEX_PACK_VERSION/"
+          unzip -q "$RUNNER_TEMP/bepinex.zip" -d "$RUNNER_TEMP/bepinex"
+          test -f "$RUNNER_TEMP/bepinex/BepInExPack_Valheim/BepInEx/core/BepInEx.dll"
+
+      - name: Build
+        shell: bash
+        run: |
+          dotnet build StackNearby.sln -c Release \
+            -p:DeployToGame=false \
+            -p:ManagedDir="$RUNNER_TEMP/valheim/valheim_server_Data/Managed" \
+            -p:BepInExCore="$RUNNER_TEMP/bepinex/BepInExPack_Valheim/BepInEx/core"
+
+      - name: Package
+        id: package
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="${{ steps.version.outputs.version }}"
+          dll=$(find src/StackNearby/bin/Release -name StackNearby.dll | head -n 1)
+          out="$RUNNER_TEMP/out"
+          mkdir -p "$out"
+
+          # Manual install: extract into the Valheim folder.
+          stage="$RUNNER_TEMP/stage-manual"
+          mkdir -p "$stage/BepInEx/plugins/StackNearby"
+          cp "$dll" "$stage/BepInEx/plugins/StackNearby/"
+          cp README.md "$stage/BepInEx/plugins/StackNearby/"
+          (cd "$stage" && zip -qr "$out/StackNearby-$version.zip" .)
+
+          cp "$dll" "$out/StackNearby.dll"
+          echo "dir=$out" >> "$GITHUB_OUTPUT"
+
+      - name: Create GitHub release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="${{ steps.version.outputs.tag }}"
+          version="${{ steps.version.outputs.version }}"
+          out="${{ steps.package.outputs.dir }}"
+          flags=()
+          [[ "${{ inputs.prerelease }}" == "true" ]] && flags+=(--prerelease)
+          [[ "${{ inputs.draft }}" == "true" ]] && flags+=(--draft)
+
+          cat > "$RUNNER_TEMP/notes.md" <<EOF
+          ## Install
+          1. Install [BepInExPack Valheim](https://thunderstore.io/c/valheim/p/denikson/BepInExPack_Valheim/).
+          2. Download **StackNearby-$version.zip** and extract it into your Valheim folder
+             (or put **StackNearby.dll** in \`BepInEx/plugins/\`).
+          3. Press **H** in game. Only clients need the mod; servers can stay vanilla.
+          EOF
+
+          gh release create "$tag" \
+            --target "$GITHUB_SHA" \
+            --title "Stack Nearby $version" \
+            --notes-file "$RUNNER_TEMP/notes.md" \
+            --generate-notes \
+            "${flags[@]}" \
+            "$out/StackNearby-$version.zip" \
+            "$out/StackNearby.dll"

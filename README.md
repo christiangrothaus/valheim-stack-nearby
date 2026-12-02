@@ -47,4 +47,11 @@ The Valheim path defaults to `E:\SteamLibrary\steamapps\common\Valheim`. To use 
 
 The build copies `StackNearby.dll` to `<Valheim>\BepInEx\plugins\StackNearby\`. To turn that off, pass `-p:DeployToGame=false`.
 
+## Releasing
+
+1. Bump the version in `src/StackNearby/Plugin.cs` (`Version`) and `manifest.json` (`version_number`). They must match. Commit and push.
+2. On GitHub, go to **Actions → Release → Run workflow**. You can mark the release as a pre-release or a draft.
+
+The workflow downloads the free Valheim dedicated server through SteamCMD and BepInEx from Thunderstore, then builds against them. It creates the tag `v<version>` and a GitHub release with `StackNearby.dll` and `StackNearby-<version>.zip` attached (extract the zip into the Valheim folder). If the tag already exists, the workflow stops with an error.
+
 Game assemblies are publicized at build time with `BepInEx.AssemblyPublicizer.MSBuild`, so the mod can call private game members directly.
