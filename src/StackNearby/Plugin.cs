@@ -11,7 +11,7 @@ namespace StackNearby
     {
         public const string Guid = "com.cgrothaus.stacknearby";
         public const string Name = "Stack Nearby";
-        public const string Version = "1.1.1";
+        public const string Version = "1.2.0";
 
         internal static Plugin Instance;
 
