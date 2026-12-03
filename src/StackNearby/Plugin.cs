@@ -11,7 +11,7 @@ namespace StackNearby
     {
         public const string Guid = "com.cgrothaus.stacknearby";
         public const string Name = "Stack Nearby";
-        public const string Version = "1.1.0";
+        public const string Version = "1.1.1";
 
         internal static Plugin Instance;
 
@@ -122,5 +122,6 @@ namespace StackNearby
         }
 
         internal static void Log(string msg) => Instance?.Logger.LogDebug(msg);
+        internal static void LogInfo(string msg) => Instance?.Logger.LogInfo(msg);
     }
 }

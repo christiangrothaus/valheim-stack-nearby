@@ -62,22 +62,12 @@ namespace StackNearby
     {
         private static bool Prefix(Container __instance, bool granted)
         {
-            if (!NearbyStacker.Pending.Remove(__instance))
+            if (!NearbyStacker.IsPending(__instance))
                 return true; // not ours -> vanilla behaviour
 
-            Player player = Player.m_localPlayer;
-            if (player == null)
-                return false;
-
-            int moved = 0;
-            if (granted)
-            {
-                // Ownership was just handed to us; make sure we work on the latest chest contents.
-                __instance.Load();
-                moved = StackFilter.StackAll(__instance.GetInventory(), player.GetInventory(), nearbyRun: true, message: false);
-            }
-            NearbyStacker.Report(__instance, granted, moved);
-            return false; // skip vanilla (it would show a per-chest message)
+            // Items are only moved once ownership has actually arrived (see NearbyStacker.TryStack).
+            NearbyStacker.OnResponse(__instance, granted);
+            return false; // skip vanilla (it stacks immediately and shows a per-chest message)
         }
     }
 
