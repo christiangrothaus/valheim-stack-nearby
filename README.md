@@ -6,6 +6,7 @@ A Valheim BepInEx mod: press a hotkey to do the game's own **"Place stacks"** ac
 - Only chests within a set **radius** (10 m by default, 30 m at most).
 - **Keep list:** hover an item in your inventory and press the toggle key. Items of that type are never deposited, and an orange frame marks them.
 - Equipped items and, by default, your hotbar (top row) are never deposited.
+- An orange particle stream flows from you to every chest that received items. The more items a chest got, the thicker the stream.
 - **Works on servers.** Each chest is filled through Valheim's own stack request, the same one the game sends when you place stacks. Only clients need the mod. Servers and other players can run unmodded.
 
 ## Controls
@@ -30,6 +31,7 @@ The hotkeys work while you hold other keys, so you can use them while moving. To
 | `SkipEquipped` | true | Never deposit equipped items when stacking nearby. If off, they're unequipped and deposited. |
 | `ApplyKeepToVanillaStack` | true | The game's own single-chest "Place stacks" also respects the keep list |
 | `ShowKeepMarker` | true | Show the marker on kept items |
+| `ShowDepositParticles` | true | Show an orange particle stream from you to each chest that received items. More items make a thicker stream. |
 | `KeepItems` | *(empty)* | Comma-separated item prefab names (for example `Wood,Stone`). Filled in by the in-game toggle. |
 
 Chests that are skipped: tombstones, dungeon/world loot chests, private chests you don't own, chests inside a ward you can't access, and chests another player has open.

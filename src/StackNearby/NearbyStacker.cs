@@ -130,6 +130,7 @@ namespace StackNearby
                             $"({c.gameObject.name}) at {c.transform.position:F1}");
                 if (InventoryGui.instance != null)
                     InventoryGui.instance.m_moveItemEffects.Create(c.transform.position, Quaternion.identity);
+                DepositEffect.Spawn(player, c, moved);
             }
             return true;
         }

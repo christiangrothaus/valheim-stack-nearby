@@ -26,6 +26,7 @@ namespace StackNearby
         internal static ConfigEntry<bool> ApplyKeepToVanillaStack;
         internal static ConfigEntry<bool> ShowKeepMarker;
         internal static ConfigEntry<string> KeepItemList;
+        internal static ConfigEntry<bool> ShowDepositParticles;
 
         private Harmony _harmony;
         private float _lastRun = -10f;
@@ -59,6 +60,10 @@ namespace StackNearby
                 "Show a marker on kept items in your inventory.");
             KeepItemList = Config.Bind("General", "KeepItems", "",
                 "Comma-separated item prefab names that are never deposited. Toggle in-game with the ToggleKeepKey.");
+
+            ShowDepositParticles = Config.Bind("General", "ShowDepositParticles", true,
+                "When stacking nearby, show an orange particle stream from you to each chest that received items. " +
+                "The more items a chest received, the thicker the stream.");
 
             KeepItems.Init(KeepItemList);
 
@@ -123,5 +128,6 @@ namespace StackNearby
 
         internal static void Log(string msg) => Instance?.Logger.LogDebug(msg);
         internal static void LogInfo(string msg) => Instance?.Logger.LogInfo(msg);
+        internal static void LogWarning(string msg) => Instance?.Logger.LogWarning(msg);
     }
 }
